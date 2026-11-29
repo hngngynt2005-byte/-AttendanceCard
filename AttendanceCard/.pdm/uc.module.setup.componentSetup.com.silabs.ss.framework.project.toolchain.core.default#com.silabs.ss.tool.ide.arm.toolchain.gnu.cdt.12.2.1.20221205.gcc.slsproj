@@ -261,6 +261,14 @@
             <file name="sl_debug_swo.h" uri="studio:/sdk/platform/driver/debug/inc/sl_debug_swo.h"/>
           </folder>
         </folder>
+        <folder name="i2cspm">
+          <folder name="src">
+            <file name="sl_i2cspm.c" uri="studio:/sdk/platform/driver/i2cspm/src/sl_i2cspm.c"/>
+          </folder>
+          <folder name="inc">
+            <file name="sl_i2cspm.h" uri="studio:/sdk/platform/driver/i2cspm/inc/sl_i2cspm.h"/>
+          </folder>
+        </folder>
         <folder name="leddrv">
           <folder name="src">
             <file name="sl_led.c" uri="studio:/sdk/platform/driver/leddrv/src/sl_led.c"/>
@@ -306,6 +314,37 @@
           <folder name="lib">
             <file name="libnvm3_CM33_gcc.a" uri="studio:/sdk/platform/emdrv/nvm3/lib/libnvm3_CM33_gcc.a"/>
           </folder>
+        </folder>
+      </folder>
+      <folder name="middleware">
+        <folder name="glib">
+          <folder name="dmd">
+            <folder name="display">
+              <file name="dmd_memlcd.c" uri="studio:/sdk/platform/middleware/glib/dmd/display/dmd_memlcd.c"/>
+            </folder>
+            <file name="dmd.h" uri="studio:/sdk/platform/middleware/glib/dmd/dmd.h"/>
+          </folder>
+          <folder name="glib">
+            <file name="bmp.c" uri="studio:/sdk/platform/middleware/glib/glib/bmp.c"/>
+            <file name="glib.c" uri="studio:/sdk/platform/middleware/glib/glib/glib.c"/>
+            <file name="glib_bitmap.c" uri="studio:/sdk/platform/middleware/glib/glib/glib_bitmap.c"/>
+            <file name="glib_circle.c" uri="studio:/sdk/platform/middleware/glib/glib/glib_circle.c"/>
+            <file name="glib_line.c" uri="studio:/sdk/platform/middleware/glib/glib/glib_line.c"/>
+            <file name="glib_polygon.c" uri="studio:/sdk/platform/middleware/glib/glib/glib_polygon.c"/>
+            <file name="glib_rectangle.c" uri="studio:/sdk/platform/middleware/glib/glib/glib_rectangle.c"/>
+            <file name="glib_string.c" uri="studio:/sdk/platform/middleware/glib/glib/glib_string.c"/>
+            <file name="bmp.h" uri="studio:/sdk/platform/middleware/glib/glib/bmp.h"/>
+            <file name="glib.h" uri="studio:/sdk/platform/middleware/glib/glib/glib.h"/>
+            <file name="glib_color.h" uri="studio:/sdk/platform/middleware/glib/glib/glib_color.h"/>
+          </folder>
+          <folder name="fonts">
+            <file name="glib_font_narrow_6x8.c" uri="studio:/sdk/platform/middleware/glib/fonts/glib_font_narrow_6x8.c"/>
+            <file name="glib_font_normal_8x8.c" uri="studio:/sdk/platform/middleware/glib/fonts/glib_font_normal_8x8.c"/>
+            <file name="glib_font_number_16x20.c" uri="studio:/sdk/platform/middleware/glib/fonts/glib_font_number_16x20.c"/>
+          </folder>
+          <file name="em_types.h" uri="studio:/sdk/platform/middleware/glib/em_types.h"/>
+          <file name="bmp_conf.h" uri="studio:/sdk/platform/middleware/glib/bmp_conf.h"/>
+          <file name="bpmfont.h" uri="studio:/sdk/platform/middleware/glib/bpmfont.h"/>
         </folder>
       </folder>
       <folder name="emlib">
@@ -696,6 +735,24 @@
             <file name="sl_cos.h" uri="studio:/sdk/hardware/driver/configuration_over_swo/inc/sl_cos.h"/>
           </folder>
         </folder>
+        <folder name="memlcd">
+          <folder name="src">
+            <folder name="ls013b7dh03">
+              <file name="sl_memlcd_display.h" uri="studio:/sdk/hardware/driver/memlcd/src/ls013b7dh03/sl_memlcd_display.h"/>
+            </folder>
+            <folder name="memlcd_usart">
+              <file name="sl_memlcd_spi.c" uri="studio:/sdk/hardware/driver/memlcd/src/memlcd_usart/sl_memlcd_spi.c"/>
+            </folder>
+            <file name="sl_memlcd.c" uri="studio:/sdk/hardware/driver/memlcd/src/sl_memlcd.c"/>
+            <file name="sl_memlcd_display.c" uri="studio:/sdk/hardware/driver/memlcd/src/sl_memlcd_display.c"/>
+          </folder>
+          <folder name="inc">
+            <folder name="memlcd_usart">
+              <file name="sl_memlcd_spi.h" uri="studio:/sdk/hardware/driver/memlcd/inc/memlcd_usart/sl_memlcd_spi.h"/>
+            </folder>
+            <file name="sl_memlcd.h" uri="studio:/sdk/hardware/driver/memlcd/inc/sl_memlcd.h"/>
+          </folder>
+        </folder>
       </folder>
     </folder>
     <folder name="util">
@@ -882,7 +939,11 @@
   </folder>
   <file name="main.c" linked="false" uri="studio:/project/main.c"/>
   <file name="app.c" linked="false" uri="studio:/project/app.c"/>
+  <file name="custom_adv.c" linked="false" uri="studio:/project/custom_adv.c"/>
+  <file name="i2c.c" linked="false" uri="studio:/project/i2c.c"/>
   <file name="app.h" linked="false" uri="studio:/project/app.h"/>
+  <file name="custom_adv.h" linked="false" uri="studio:/project/custom_adv.h"/>
+  <file name="i2c.h" linked="false" uri="studio:/project/i2c.h"/>
   <file name="readme.md" linked="false" uri="studio:/project/readme.md"/>
   <file name="create_bl_files.bat" generated="true" linked="false"/>
   <file name="create_bl_files.sh" generated="true" linked="false"/>
@@ -918,19 +979,26 @@
   <includePath uri="studio:/sdk/platform/service/device_manager/inc"/>
   <includePath uri="studio:/sdk/platform/emdrv/dmadrv/inc"/>
   <includePath uri="studio:/sdk/platform/emdrv/dmadrv/inc/s2_signals"/>
+  <includePath uri="studio:/sdk/platform/middleware/glib/dmd"/>
+  <includePath uri="studio:/sdk/platform/middleware/glib"/>
   <includePath uri="studio:/sdk/platform/emdrv/common/inc"/>
   <includePath uri="studio:/sdk/platform/emlib/inc"/>
   <includePath uri="studio:/sdk/app/bluetooth/common/gatt_service_device_information"/>
+  <includePath uri="studio:/sdk/platform/middleware/glib/glib"/>
+  <includePath uri="studio:/sdk/platform/driver/i2cspm/inc"/>
   <includePath uri="studio:/sdk/app/bluetooth/common/in_place_ota_dfu"/>
   <includePath uri="studio:/sdk/platform/service/interrupt_manager/inc"/>
   <includePath uri="studio:/sdk/platform/service/interrupt_manager/inc/arm"/>
   <includePath uri="studio:/sdk/platform/service/iostream/inc"/>
   <includePath uri="studio:/sdk/platform/driver/leddrv/inc"/>
+  <includePath uri="studio:/sdk/hardware/driver/memlcd/src/ls013b7dh03"/>
   <includePath uri="studio:/sdk/platform/security/sl_component/sl_mbedtls_support/config"/>
   <includePath uri="studio:/sdk/platform/security/sl_component/sl_mbedtls_support/config/preset"/>
   <includePath uri="studio:/sdk/platform/security/sl_component/sl_mbedtls_support/inc"/>
   <includePath uri="studio:/sdk/util/third_party/mbedtls/include"/>
   <includePath uri="studio:/sdk/util/third_party/mbedtls/library"/>
+  <includePath uri="studio:/sdk/hardware/driver/memlcd/inc"/>
+  <includePath uri="studio:/sdk/hardware/driver/memlcd/inc/memlcd_usart"/>
   <includePath uri="studio:/sdk/platform/service/memory_manager/inc"/>
   <includePath uri="studio:/sdk/platform/service/memory_manager/src"/>
   <includePath uri="studio:/sdk/platform/service/memory_manager/profiler/inc"/>

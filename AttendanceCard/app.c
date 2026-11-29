@@ -28,6 +28,7 @@
  *
  ******************************************************************************/
 #include <stdbool.h>
+#include <stdio.h>
 #include "em_common.h"
 #include "app_assert.h"
 #include "sl_bluetooth.h"
@@ -35,6 +36,8 @@
 #include "app.h"
 #include "app_log.h"
 #include "sl_simple_led_instances.h"
+#include "glib.h"
+#include "dmd/dmd.h"
 #include "custom_adv.h"
 
 // Chu kỳ quảng bá (ms). Đơn vị của stack là 0,625 ms nên số điền = ms x 1,6.
@@ -52,7 +55,68 @@ CustomAdv_t sData;                    // gói quảng bá đang phát
 
 static uint8_t advertising_set_handle = 0xff; // handle do stack cấp
 static bool adv_ready = false;                // true sau khi boot và bắt đầu phát
+static bool lcd_ready = false;                // true nếu khởi tạo MEMLCD thành công
 static sl_sleeptimer_timer_handle_t read_timer;
+static GLIB_Context_t glib_context;
+
+// Khởi tạo Memory LCD qua DMD + GLIB.
+static bool lcd_init(void)
+{
+  if (DMD_init(0) != DMD_OK) {
+    return false;
+  }
+  if (GLIB_contextInit(&glib_context) != GLIB_OK) {
+    return false;
+  }
+  glib_context.backgroundColor = White;
+  glib_context.foregroundColor = Black;
+  GLIB_setFont(&glib_context, (GLIB_Font_t *)&GLIB_FontNarrow6x8);
+  GLIB_clear(&glib_context);
+  GLIB_drawStringOnLine(&glib_context, "AttendanceCard", 0, GLIB_ALIGN_CENTER,
+                        0, 5, true);
+  GLIB_drawStringOnLine(&glib_context, "Booting BLE...", 2, GLIB_ALIGN_LEFT,
+                        5, 5, true);
+  DMD_updateDisplay();
+  return true;
+}
+
+// Hiển thị thông tin gói quảng bá hiện tại (MSSV, thời gian, seq, trạng thái) lên LCD.
+static void lcd_show_attendance(const CustomAdv_t *adv)
+{
+  char line[24];
+
+  if (!lcd_ready || adv == NULL) {
+    return;
+  }
+
+  GLIB_clear(&glib_context);
+  GLIB_drawStringOnLine(&glib_context, "AttendanceCard", 0, GLIB_ALIGN_CENTER,
+                        0, 5, true);
+
+  snprintf(line, sizeof(line), "ID  : %02X%02X%02X%02X",
+           (unsigned int)adv->mssv[0], (unsigned int)adv->mssv[1],
+           (unsigned int)adv->mssv[2], (unsigned int)adv->mssv[3]);
+  GLIB_drawStringOnLine(&glib_context, line, 2, GLIB_ALIGN_LEFT, 5, 5, true);
+
+  snprintf(line, sizeof(line), "Time: %02X:%02X:%02X",
+           (unsigned int)adv->hour, (unsigned int)adv->minute,
+           (unsigned int)adv->second);
+  GLIB_drawStringOnLine(&glib_context, line, 3, GLIB_ALIGN_LEFT, 5, 5, true);
+
+  snprintf(line, sizeof(line), "Date: %02X/%02X/20%02X",
+           (unsigned int)adv->day, (unsigned int)adv->month,
+           (unsigned int)adv->year);
+  GLIB_drawStringOnLine(&glib_context, line, 4, GLIB_ALIGN_LEFT, 5, 5, true);
+
+  snprintf(line, sizeof(line), "Seq : %u St:0x%02X",
+           (unsigned int)adv->seq, (unsigned int)adv->status);
+  GLIB_drawStringOnLine(&glib_context, line, 6, GLIB_ALIGN_LEFT, 5, 5, true);
+
+  snprintf(line, sizeof(line), "BLE : %s", ADV_NAME);
+  GLIB_drawStringOnLine(&glib_context, line, 7, GLIB_ALIGN_LEFT, 5, 5, true);
+
+  DMD_updateDisplay();
+}
 
 /***************************************************************************//**
  * Hai hàm đọc dữ liệu. Hiện là GIẢ LẬP để kiểm tra quảng bá trước.
@@ -116,6 +180,10 @@ SL_WEAK void app_init(void)
 {
   sl_status_t sc;
   app_log("AttendanceCard boot\r\n");
+  lcd_ready = lcd_init();
+  if (!lcd_ready) {
+    app_log("LCD initialization failed\r\n");
+  }
   sc = sl_sleeptimer_start_periodic_timer_ms(&read_timer,
                                              READ_PERIOD_MS,
                                              read_timer_cb,
@@ -166,6 +234,7 @@ void sl_bt_on_event(sl_bt_msg_t *evt)
       update_adv_data(&sData, advertising_set_handle, &d);
       start_adv(&sData, advertising_set_handle);
       adv_ready = true;
+      lcd_show_attendance(&sData);
       sl_led_turn_on(&sl_led_led0);   // LED sáng: quảng bá đã bắt đầu
       app_log("Started advertising, name=%s, interval=%d ms\r\n", ADV_NAME, ADV_INTERVAL_MS);
       break;
@@ -180,6 +249,7 @@ void sl_bt_on_event(sl_bt_msg_t *evt)
       read_sensors(&d);
       update_adv_data(&sData, advertising_set_handle, &d);
       start_adv(&sData, advertising_set_handle);
+      lcd_show_attendance(&sData);
       break;
 
     // -------------------------------
@@ -189,6 +259,7 @@ void sl_bt_on_event(sl_bt_msg_t *evt)
           && (evt->data.evt_system_external_signal.extsignals & SIGNAL_TICK)) {
         read_sensors(&d);
         update_adv_data(&sData, advertising_set_handle, &d);
+        lcd_show_attendance(&sData);
         sl_led_toggle(&sl_led_led0);  // LED nháy mỗi lần cập nhật gói
         app_log("seq=%u MSSV=%08lX time=%02X:%02X:%02X date=%02X/%02X/20%02X status=0x%02X\r\n",
                 (unsigned int)sData.seq, (unsigned long)d.mssv_bcd,

@@ -21,7 +21,6 @@ source:
 - {path: app.c}
 - {path: custom_adv.c}
 - {path: i2c.c}
-- {path: mpu6050.c}
 tag: ['hardware:rf:band:2400']
 include:
 - path: .
@@ -29,7 +28,6 @@ include:
   - {path: app.h}
   - {path: custom_adv.h}
   - {path: i2c.h}
-  - {path: mpu6050.h}
 sdk: {id: simplicity_sdk, version: 2024.6.2}
 toolchain_settings: []
 component:
