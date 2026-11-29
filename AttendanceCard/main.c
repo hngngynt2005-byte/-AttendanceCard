@@ -18,10 +18,7 @@
 #include "sl_system_process_action.h"
 #endif
 
-#include "em_chip.h"
-#include "em_cmu.h"
-#include "em_gpio.h"
-#include "em_usart.h"
+#include "app_log.h"
 #include "i2c.h"
 #include "mpu6050.h"
 #include "sl_sleeptimer.h"
@@ -36,78 +33,26 @@
 
 static GLIB_Context_t glib_context;
 
-#define BSP_TXPORT      gpioPortA
-#define BSP_RXPORT      gpioPortA
-#define BSP_TXPIN       5
-#define BSP_RXPIN       6
-#define BSP_ENABLE_PORT gpioPortD
-#define BSP_ENABLE_PIN  4
-
-void initGPIO(void)
+// Format "<label><value><unit>" where value is in units of 0.01 (e.g. 1234 -> 12.34).
+static void formatCentiValue(char *buf, size_t buf_size, const char *label,
+                             int32_t centi_value, const char *unit)
 {
-    GPIO_PinModeSet(BSP_TXPORT, BSP_TXPIN, gpioModePushPull, 1);
-    GPIO_PinModeSet(BSP_RXPORT, BSP_RXPIN, gpioModeInput, 0);
-    // Enable virtual COM port via board controller.
-    GPIO_PinModeSet(BSP_ENABLE_PORT, BSP_ENABLE_PIN, gpioModePushPull, 1);
+    const char *sign = (centi_value < 0) ? "-" : "";
+    uint32_t magnitude = (centi_value < 0) ? (uint32_t)(-(int64_t)centi_value)
+                                           : (uint32_t)centi_value;
+
+    snprintf(buf, buf_size, "%s%s%lu.%02lu%s", label, sign,
+             (unsigned long)(magnitude / 100u),
+             (unsigned long)(magnitude % 100u), unit);
 }
 
-void initUSART0(void)
+// Log a signed value stored in units of 0.01 over VCOM app_log.
+static void logCentiValue(const char *label, int32_t centi_value,
+                          const char *unit)
 {
-    USART_InitAsync_TypeDef init = USART_INITASYNC_DEFAULT;
-    init.baudrate = 115200;
-    init.hwFlowControl = usartHwFlowControlNone;
-
-    GPIO->USARTROUTE[0].TXROUTE =
-        (BSP_TXPORT << _GPIO_USART_TXROUTE_PORT_SHIFT) |
-        (BSP_TXPIN << _GPIO_USART_TXROUTE_PIN_SHIFT);
-    GPIO->USARTROUTE[0].RXROUTE =
-        (BSP_RXPORT << _GPIO_USART_RXROUTE_PORT_SHIFT) |
-        (BSP_RXPIN << _GPIO_USART_RXROUTE_PIN_SHIFT);
-    GPIO->USARTROUTE[0].ROUTEEN =
-        GPIO_USART_ROUTEEN_RXPEN | GPIO_USART_ROUTEEN_TXPEN;
-
-    USART_InitAsync(USART0, &init);
-}
-
-static void uartSendString(const char *text)
-{
-    while (*text != '\0') {
-        USART_Tx(USART0, (uint8_t)*text++);
-    }
-}
-
-static void uartSendUnsigned(uint32_t value, uint8_t minimum_digits)
-{
-    char digits[10];
-    uint8_t count = 0;
-
-    do {
-        digits[count++] = (char)('0' + (value % 10u));
-        value /= 10u;
-    } while ((value != 0u) || (count < minimum_digits));
-
-    while (count > 0u) {
-        USART_Tx(USART0, (uint8_t)digits[--count]);
-    }
-}
-
-// Print a signed value stored in units of 0.01 (e.g. 1234 -> 12.34).
-static void uartSendCentiValue(const char *label, int32_t centi_value,
-                               const char *unit)
-{
-    uint32_t magnitude;
-    uartSendString(label);
-    if (centi_value < 0) {
-        USART_Tx(USART0, '-');
-        magnitude = (uint32_t)(-(int64_t)centi_value);
-    } else {
-        magnitude = (uint32_t)centi_value;
-    }
-    uartSendUnsigned(magnitude / 100u, 1u);
-    USART_Tx(USART0, '.');
-    uartSendUnsigned(magnitude % 100u, 2u);
-    uartSendString(unit);
-    uartSendString("\r\n");
+    char text[48];
+    formatCentiValue(text, sizeof(text), label, centi_value, unit);
+    app_log("%s\r\n", text);
 }
 
 static bool readTiltAngles(int32_t *angle_x_cdeg, int32_t *angle_y_cdeg)
@@ -142,13 +87,13 @@ static bool readTiltAngles(int32_t *angle_x_cdeg, int32_t *angle_y_cdeg)
     return true;
 }
 
-static void uartSendTilt(int32_t angle_x_cdeg, int32_t angle_y_cdeg)
+static void logTilt(int32_t angle_x_cdeg, int32_t angle_y_cdeg)
 {
-    uartSendCentiValue("AngleX: ", angle_x_cdeg, " degree");
-    uartSendCentiValue("AngleY: ", angle_y_cdeg, " degree");
+    logCentiValue("AngleX: ", angle_x_cdeg, " degree");
+    logCentiValue("AngleY: ", angle_y_cdeg, " degree");
 }
 
-static void uartSendTemperature(const mpu6050_temperature_t *temperature)
+static void logTemperature(const mpu6050_temperature_t *temperature)
 {
     float celsius;
     int32_t centi_celsius;
@@ -160,7 +105,7 @@ static void uartSendTemperature(const mpu6050_temperature_t *temperature)
 
     // Round to the nearest 0.01 C, preserving the sign.
     centi_celsius = (int32_t)(celsius * 100.0f);
-    uartSendCentiValue("Temperature: ", centi_celsius, " C");
+    logCentiValue("Temperature: ", centi_celsius, " C");
 }
 
 static bool lcdInit(void)
@@ -183,13 +128,8 @@ static void lcdDrawCenti(uint8_t line, const char *label, int32_t centi_value,
                          const char *unit)
 {
     char text[24];
-    const char *sign = (centi_value < 0) ? "-" : "";
-    uint32_t magnitude = (centi_value < 0) ? (uint32_t)(-(int64_t)centi_value)
-                                           : (uint32_t)centi_value;
 
-    snprintf(text, sizeof(text), "%s%s%lu.%02lu%s", label, sign,
-             (unsigned long)(magnitude / 100u),
-             (unsigned long)(magnitude % 100u), unit);
+    formatCentiValue(text, sizeof(text), label, centi_value, unit);
     GLIB_drawStringOnLine(&glib_context, text, line, GLIB_ALIGN_LEFT,
                           5, 5, true);
 }
@@ -210,19 +150,19 @@ static void lcdShow(int32_t temp_centi, int32_t angle_x_cdeg,
     DMD_updateDisplay();
 }
 
-static void uartSendAccel(const mpu6050_accel_t *accel)
+static void logAccel(const mpu6050_accel_t *accel)
 {
     if (accel == NULL) {
         return;
     }
 
-    uartSendCentiValue("AccelX: ",
+    logCentiValue("AccelX: ",
         (int32_t)(accel->x_accel * 100.0f), " g");
 
-    uartSendCentiValue("AccelY: ",
+    logCentiValue("AccelY: ",
         (int32_t)(accel->y_accel * 100.0f), " g");
 
-    uartSendCentiValue("AccelZ: ",
+    logCentiValue("AccelZ: ",
         (int32_t)(accel->z_accel * 100.0f), " g");
 }
 
@@ -243,21 +183,18 @@ int main(void)
     const uint32_t read_period_ticks = sl_sleeptimer_ms_to_tick(READ_PERIOD_MS);
     bool lcd_ready;
 
-    initGPIO();
-    initUSART0();
-    uartSendString("UART Ready\r\n");
-
+    // VCOM UART (USART0) is initialized by sl_system_init() via iostream_usart + app_log.
     lcd_ready = lcdInit();
     if (!lcd_ready) {
-        uartSendString("LCD initialization failed\r\n");
+        app_log("LCD initialization failed\r\n");
     }
 
-    uartSendString("Initializing MPU6050 at 0x68...\r\n");
+    app_log("Initializing MPU6050 at 0x68...\r\n");
     sensor_ready = mpu6050_init();
     if (sensor_ready) {
-        uartSendString("MPU6050 Ready\r\n\r\n");
+        app_log("MPU6050 Ready\r\n\r\n");
     } else {
-        uartSendString("MPU6050 initialization failed - check address/wiring\r\n");
+        app_log("MPU6050 initialization failed - check address/wiring\r\n");
     }
 
     last_read_tick = sl_sleeptimer_get_tick_count();
@@ -271,32 +208,32 @@ int main(void)
             if (sensor_ready) {
                 // Read TiltAngles
                 if (readTiltAngles(&angle_x_cdeg, &angle_y_cdeg)) {
-                    uartSendTilt(angle_x_cdeg, angle_y_cdeg);
-                    uartSendString("\r\n");
+                    logTilt(angle_x_cdeg, angle_y_cdeg);
+                    app_log("\r\n");
                 } else {
-                    uartSendString("MPU6050 TiltAngles read failed\r\n");
+                    app_log("MPU6050 TiltAngles read failed\r\n");
                 }
                 // Read Temperature
                 if (mpu6050_read_temperature(&temperature)) {
-                    uartSendTemperature(&temperature);
-                    uartSendString("\r\n");
+                    logTemperature(&temperature);
+                    app_log("\r\n");
                     if (lcd_ready) {
                         lcdShow((int32_t)(temperature.celsius * 100.0f),
                                 angle_x_cdeg, angle_y_cdeg);
                     }
                 } else {
-                    uartSendString("MPU6050 temperature read failed\r\n");
+                    app_log("MPU6050 temperature read failed\r\n");
                 }
 
                 // Read Accelerometer X, Y, Z
                 if (mpu6050_read_accel(&accel)) {
-                    uartSendAccel(&accel);
-                    uartSendString("\r\n");
+                    logAccel(&accel);
+                    app_log("\r\n");
                 } else {
-                    uartSendString("MPU6050 accelerometer read failed\r\n");
+                    app_log("MPU6050 accelerometer read failed\r\n");
                 }
             } else {
-                uartSendString("MPU6050 unavailable\r\n");
+                app_log("MPU6050 unavailable\r\n");
             }
         }
 
