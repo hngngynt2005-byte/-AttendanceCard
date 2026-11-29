@@ -85,6 +85,22 @@
 // [USART1]$
 
 // $[USART2]
+// USART2 CLK on PC02
+#ifndef USART2_CLK_PORT                         
+#define USART2_CLK_PORT                          gpioPortC
+#endif
+#ifndef USART2_CLK_PIN                          
+#define USART2_CLK_PIN                           2
+#endif
+
+// USART2 TX on PC00
+#ifndef USART2_TX_PORT                          
+#define USART2_TX_PORT                           gpioPortC
+#endif
+#ifndef USART2_TX_PIN                           
+#define USART2_TX_PIN                            0
+#endif
+
 // [USART2]$
 
 // $[I2C1]
@@ -103,6 +119,22 @@
 // [ACMP1]$
 
 // $[I2C0]
+// I2C0 SCL on PB00
+#ifndef I2C0_SCL_PORT                           
+#define I2C0_SCL_PORT                            gpioPortB
+#endif
+#ifndef I2C0_SCL_PIN                            
+#define I2C0_SCL_PIN                             0
+#endif
+
+// I2C0 SDA on PB01
+#ifndef I2C0_SDA_PORT                           
+#define I2C0_SDA_PORT                            gpioPortB
+#endif
+#ifndef I2C0_SDA_PIN                            
+#define I2C0_SDA_PIN                             1
+#endif
+
 // [I2C0]$
 
 // $[PTI]

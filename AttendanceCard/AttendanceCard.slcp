@@ -19,11 +19,15 @@ readme:
 source:
 - {path: main.c}
 - {path: app.c}
+- {path: i2c.c}
+- {path: mpu6050.c}
 tag: ['hardware:rf:band:2400']
 include:
 - path: .
   file_list:
   - {path: app.h}
+  - {path: i2c.h}
+  - {path: mpu6050.h}
 sdk: {id: simplicity_sdk, version: 2024.6.2}
 toolchain_settings: []
 component:
@@ -43,9 +47,15 @@ component:
 - {id: bt_post_build}
 - {id: clock_manager}
 - {id: device_init}
+- {id: dmd_memlcd}
 - {id: gatt_configuration}
 - {id: gatt_service_device_information}
+- {id: glib}
+- instance: [inst0]
+  id: i2cspm
 - {id: in_place_ota_dfu}
+- {id: ls013b7dh03}
+- {id: memlcd_usart}
 - {id: mpu}
 - {id: rail_util_pti}
 - {id: sl_system}
